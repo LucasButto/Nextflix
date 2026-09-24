@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "@/navigation";
 import { useTranslations } from "next-intl";
@@ -23,9 +23,13 @@ export default function LoginGate({ children }: { children: ReactNode }) {
 }
 
 function LoginScreen() {
-  const { loginWithGoogle, loginAsGuest } = useAuth();
+  const { loginWithGoogle, preloadGoogleLogin, loginAsGuest } = useAuth();
   const router = useRouter();
   const t = useTranslations("login");
+
+  useEffect(() => {
+    preloadGoogleLogin();
+  }, [preloadGoogleLogin]);
 
   const handleGoogle = async () => {
     try {

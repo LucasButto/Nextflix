@@ -11,6 +11,7 @@ import {
   signInWithPopup,
   signOut,
   onAuthStateChanged,
+  Auth,
   User,
 } from "firebase/auth";
 import { auth } from "@/firebase/config";
@@ -31,6 +32,25 @@ function clearAuthCookie() {
   document.cookie = `${AUTH_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
 }
 
+// ─── Google popup preload ─────────────────────────────────────────────────────
+// En desktop, Firebase carga su iframe de auth recién cuando se llama a
+// signInWithPopup, así que el window.open queda después de esa espera de red.
+// Los bloqueadores de popups lo toman como no iniciado por el usuario y lo
+// cancelan (auth/popup-blocked). Con el iframe precargado, el popup se abre en
+// el mismo tick del click. _initialize es interno del SDK, pero es lo mismo que
+// Firebase hace por su cuenta en Safari y mobile.
+
+type PopupRedirectResolverInternal = {
+  _initialize?: (auth: Auth) => Promise<unknown>;
+};
+
+function preloadGoogleLogin() {
+  const resolver = (
+    auth as Auth & { _popupRedirectResolver?: PopupRedirectResolverInternal }
+  )._popupRedirectResolver;
+  resolver?._initialize?.(auth).catch(() => {});
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface UserData {
@@ -47,6 +67,7 @@ interface AuthContextType {
   isLoggedIn: boolean;
   isAuthenticated: boolean;
   loginWithGoogle: () => Promise<User>;
+  preloadGoogleLogin: () => void;
   loginAsGuest: () => void;
   logout: () => Promise<void>;
 }
@@ -127,6 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoggedIn,
         isAuthenticated,
         loginWithGoogle,
+        preloadGoogleLogin,
         loginAsGuest,
         logout,
       }}
