@@ -9,6 +9,8 @@ import {
 import {
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
   User,
@@ -46,7 +48,10 @@ interface AuthContextType {
   isGuest: boolean;
   isLoggedIn: boolean;
   isAuthenticated: boolean;
-  loginWithGoogle: () => Promise<User>;
+  /** Resuelve con el usuario, o con null si se pasó al respaldo con redirect. */
+  loginWithGoogle: () => Promise<User | null>;
+  /** Código de error de Firebase al volver de un signInWithRedirect fallido. */
+  redirectError: string | null;
   loginAsGuest: () => void;
   logout: () => Promise<void>;
 }
@@ -64,6 +69,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState<boolean>(getInitialGuest);
+  const [redirectError, setRedirectError] = useState<string | null>(null);
+
+  // Si se usó el respaldo con redirect, al volver a la app Firebase completa
+  // el login acá; onAuthStateChanged recibe la sesión. Solo capturamos errores.
+  useEffect(() => {
+    getRedirectResult(auth).catch((err: unknown) => {
+      const code = getAuthErrorCode(err);
+      console.error("[login] redirect", code, err);
+      setRedirectError(code);
+    });
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -90,11 +106,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  const loginWithGoogle = async (): Promise<User> => {
+  // IMPORTANTE: signInWithPopup tiene que llamarse sin ningún `await` antes,
+  // dentro del mismo clic del usuario; si no, el navegador bloquea la ventana.
+  // Por eso `firebase/auth` y `auth` se importan estáticamente (ya están listos).
+  const loginWithGoogle = async (): Promise<User | null> => {
     const provider = new GoogleAuthProvider();
-    const result = await signInWithPopup(auth, provider);
-    // onAuthStateChanged se encarga de setear la cookie
-    return result.user;
+    provider.setCustomParameters({ prompt: "select_account" });
+    try {
+      const result = await signInWithPopup(auth, provider);
+      // onAuthStateChanged se encarga de setear la cookie
+      return result.user;
+    } catch (err) {
+      if (getAuthErrorCode(err) === "auth/popup-blocked") {
+        // Respaldo: login en la misma pestaña. Al volver, getRedirectResult
+        // y onAuthStateChanged detectan la sesión.
+        await signInWithRedirect(auth, provider);
+        return null;
+      }
+      throw err;
+    }
   };
 
   const loginAsGuest = () => {
@@ -127,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoggedIn,
         isAuthenticated,
         loginWithGoogle,
+        redirectError,
         loginAsGuest,
         logout,
       }}
@@ -134,6 +165,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
+}
+
+export function getAuthErrorCode(err: unknown): string {
+  if (err && typeof err === "object" && "code" in err) {
+    return String((err as { code: unknown }).code);
+  }
+  return "unknown";
 }
 
 export function useAuth() {
