@@ -43,5 +43,6 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|_vercel|.*\\..*).*)"],
+  // `__` queda afuera: lo usa el handler de Firebase Auth (ver rewrites en next.config.ts)
+  matcher: ["/((?!api|_next|_vercel|__|.*\\..*).*)"],
 };
