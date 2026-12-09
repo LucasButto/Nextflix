@@ -161,7 +161,13 @@
     "subtitle": "Sign in with your Google account or continue as a guest to explore movies and series.",
     "google": "Sign in with Google",
     "guest": "Continue as guest",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "errorPopupBlocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
+    "errorUnauthorizedDomain": "This domain is not authorized for sign-in. Add it in Firebase → Authentication → Settings → Authorized domains.",
+    "errorProviderDisabled": "Google sign-in is not enabled. Enable it in Firebase → Authentication → Sign-in method.",
+    "errorInvalidApiKey": "Firebase configuration is invalid. Check the Firebase variables in Vercel and redeploy.",
+    "errorNetwork": "No connection. Check your internet and try again.",
+    "errorUnknown": "Could not sign in (code: {code})."
   },
   "hero": {
     "trendingSeries": "Trending Series",

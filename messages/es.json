@@ -161,7 +161,13 @@
     "subtitle": "Ingresá con tu cuenta de Google o continuá como invitado para explorar películas y series.",
     "google": "Ingresar con Google",
     "guest": "Continuar como invitado",
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "errorPopupBlocked": "El navegador bloqueó la ventana de Google. Permití las ventanas emergentes para este sitio y volvé a intentar.",
+    "errorUnauthorizedDomain": "Este dominio no está autorizado para iniciar sesión. Hay que agregarlo en Firebase → Authentication → Configuración → Dominios autorizados.",
+    "errorProviderDisabled": "El inicio de sesión con Google no está activado. Hay que activarlo en Firebase → Authentication → Métodos de acceso.",
+    "errorInvalidApiKey": "La configuración de Firebase no es válida. Revisá las variables de Firebase en Vercel y volvé a desplegar.",
+    "errorNetwork": "No hay conexión. Revisá tu internet y volvé a intentar.",
+    "errorUnknown": "No se pudo iniciar sesión (código: {code})."
   },
   "hero": {
     "trendingSeries": "Serie en Tendencia",

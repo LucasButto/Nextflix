@@ -1,6 +1,6 @@
 "use client";
-import { ReactNode } from "react";
-import { useAuth } from "@/contexts/AuthContext";
+import { ReactNode, useState } from "react";
+import { useAuth, getAuthErrorCode } from "@/contexts/AuthContext";
 import { useRouter } from "@/navigation";
 import { useTranslations } from "next-intl";
 import "./LoginGate.scss";
@@ -22,17 +22,50 @@ export default function LoginGate({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+// Códigos que no son errores reales: el usuario cerró o repitió la ventana.
+const SILENT_CODES = new Set([
+  "auth/popup-closed-by-user",
+  "auth/cancelled-popup-request",
+  "auth/user-cancelled",
+]);
+
 function LoginScreen() {
-  const { loginWithGoogle, loginAsGuest } = useAuth();
+  const { loginWithGoogle, loginAsGuest, redirectError } = useAuth();
   const router = useRouter();
   const t = useTranslations("login");
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
+  const visibleCode = errorCode ?? redirectError;
+
+  const errorMessage = (code: string): string => {
+    switch (code) {
+      case "auth/popup-blocked":
+        return t("errorPopupBlocked");
+      case "auth/unauthorized-domain":
+        return t("errorUnauthorizedDomain");
+      case "auth/operation-not-allowed":
+      case "auth/configuration-not-found":
+        return t("errorProviderDisabled");
+      case "auth/invalid-api-key":
+      case "auth/api-key-not-valid":
+        return t("errorInvalidApiKey");
+      case "auth/network-request-failed":
+        return t("errorNetwork");
+      default:
+        return t("errorUnknown", { code });
+    }
+  };
+
+  // Sin `await` antes de loginWithGoogle: el popup tiene que abrirse dentro del clic.
   const handleGoogle = async () => {
+    setErrorCode(null);
     try {
-      await loginWithGoogle();
-      router.push("/");
-    } catch (e) {
-      console.error(e);
+      const user = await loginWithGoogle();
+      if (user) router.push("/");
+    } catch (err) {
+      const code = getAuthErrorCode(err);
+      console.error("[login]", code, err);
+      if (!SILENT_CODES.has(code)) setErrorCode(code);
     }
   };
 
@@ -57,6 +90,11 @@ function LoginScreen() {
             {t("guest")}
           </button>
         </div>
+        {visibleCode && !SILENT_CODES.has(visibleCode) && (
+          <p className="login-screen__error" role="alert">
+            {errorMessage(visibleCode)}
+          </p>
+        )}
       </div>
     </div>
   );

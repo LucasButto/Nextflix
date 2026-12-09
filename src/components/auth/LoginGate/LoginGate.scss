@@ -102,6 +102,13 @@
     gap: 12px;
   }
 
+  &__error {
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #ff6b6b;
+  }
+
   &__google-btn {
     display: flex;
     align-items: center;
